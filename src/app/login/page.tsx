@@ -1,21 +1,39 @@
-// Es crucial marcar este componente como un "Client Component"
-// porque usará hooks de React (useState) y manejará eventos (onClick).
-'use client'; 
+'use client';
 
 import { useState } from 'react';
-import { Box, Button, Container, TextField, Typography } from '@mui/material';
+import { Box, Button, Container, TextField, Typography, Alert } from '@mui/material';
+import apiClient from '@/services/api'; // Importamos nuestro cliente de API
 
 export default function LoginPage() {
-  // Estados para almacenar el email y la contraseña
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null); // Estado para manejar errores
 
-  const handleSubmit = (event: React.FormEvent) => {
-    event.preventDefault(); // Previene que el formulario recargue la página
-    
-    // Por ahora, solo mostraremos los datos en la consola
-    // para verificar que los estamos capturando correctamente.
-    console.log({ email, password }); 
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError(null); // Reseteamos el error en cada intento
+
+    try {
+      // Hacemos la petición POST a la ruta /auth/login del backend
+      const response = await apiClient.post('/auth/login', {
+        email: email,
+        password: password,
+      });
+
+      // Si la petición es exitosa, la respuesta tendrá los datos
+      const { access_token } = response.data;
+
+      // ¡ÉXITO! Por ahora, solo mostraremos el token en la consola.
+      console.log('Login exitoso, token:', access_token);
+
+      // Aquí guardaremos el token y redirigiremos al usuario en el futuro.
+      // Por ejemplo: localStorage.setItem('token', access_token);
+      
+    } catch (err: any) {
+      // Si el backend devuelve un error (ej: 401 Unauthorized), lo capturamos
+      console.error('Error de login:', err.response?.data?.message || 'Error inesperado');
+      setError(err.response?.data?.message || 'Error al iniciar sesión. Verifique sus credenciales.');
+    }
   };
 
   return (
@@ -32,6 +50,9 @@ export default function LoginPage() {
           Iniciar Sesión
         </Typography>
         <Box component="form" onSubmit={handleSubmit} sx={{ mt: 1 }}>
+          {/* Mostramos el mensaje de error si existe */}
+          {error && <Alert severity="error">{error}</Alert>}
+          
           <TextField
             margin="normal"
             required
